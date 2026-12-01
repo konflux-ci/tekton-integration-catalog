@@ -12,14 +12,16 @@ metadata:
     tekton.dev/tags: infrastructure, aws, kind
     tekton.dev/displayName: "Kind on AWS - Provision"
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.7"
+    mapt/version: "0.14.6"
 spec:
   description: |
     Provisions a single-node Kind cluster on AWS using the Mapt CLI.
     Writes connection details (kubeconfig, host, username, id_rsa) to the cluster-info-path directory.
     If the LOG_FILENAME environment variable is set (e.g. via a Task stepTemplate), output is
     also tee'd to that file for later OCI log upload.
-  image: quay.io/redhat-developer/mapt:v0.14.7@sha256:58fad86301d27ce6761463242c287d552a52ea178ae9a2c014056127b94161b5
+  # Held at 0.14.6: 0.14.7 aborts AWS Kind provisioning in its control-plane
+  # readiness check (https://github.com/redhat-developer/mapt/issues/997).
+  image: quay.io/redhat-developer/mapt:v0.14.6
   params:
     - name: aws-credentials-volume
       type: string
