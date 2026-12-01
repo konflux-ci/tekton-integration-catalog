@@ -12,7 +12,7 @@ metadata:
     tekton.dev/tags: infrastructure, aws, kind
     tekton.dev/displayName: "Kind Cloud Single Node - Destroy"
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.5"
+    mapt/version: "0.14.7"
 spec:
   description: |
     Tears down a Kind cluster that was previously provisioned on AWS using the Mapt CLI.
@@ -146,7 +146,7 @@ spec:
           values: ["Succeeded"]
 
     - name: destroy
-      image: quay.io/redhat-developer/mapt:v0.14.5
+      image: quay.io/redhat-developer/mapt:v0.14.7@sha256:58fad86301d27ce6761463242c287d552a52ea178ae9a2c014056127b94161b5
       volumeMounts:
         - name: aws-credentials
           mountPath: /opt/aws-credentials
