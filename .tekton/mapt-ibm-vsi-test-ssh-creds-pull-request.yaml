@@ -58,7 +58,13 @@ spec:
                 short_uid="${compact_uid:0:16}"
                 printf '%s-%s' "${CLUSTER_ID_PREFIX}" "${short_uid}" > "$(results.cluster-id.path)"
       - name: resolve-latest-task-versions
+        params:
+          - {name: git-url, value: $(params.git-url)}
+          - {name: revision, value: $(params.revision)}
         taskSpec:
+          params:
+            - {name: git-url, type: string}
+            - {name: revision, type: string}
           results:
             - name: provision-path
               description: Path to the latest IBM Kind provision task YAML
@@ -81,7 +87,7 @@ spec:
                   local task_dir="$1"
                   local latest_dir
                   latest_dir=$(git ls-tree -d --name-only FETCH_HEAD "${task_dir}/" \
-                    | sort -V | tail -1)
+                    | grep '/[0-9]' | sort -V | tail -1)
                   if [[ -z "${latest_dir}" ]]; then
                     echo "ERROR: No version directories found under ${task_dir}" >&2
                     exit 1
