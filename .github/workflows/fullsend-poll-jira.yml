@@ -40,7 +40,6 @@ jobs:
       timeout_minutes: 15
     secrets:
       FULLSEND_JIRA_TOKEN: ${{ secrets.FULLSEND_JIRA_TOKEN }}
-      FULLSEND_JIRA_EMAIL: ${{ secrets.FULLSEND_JIRA_EMAIL }}
 
   dispatch:
     needs: poll
