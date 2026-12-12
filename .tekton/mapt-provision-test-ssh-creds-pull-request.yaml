@@ -47,7 +47,50 @@ spec:
       name: oci-container-repo
       type: string
     tasks:
+    - name: resolve-latest-task-versions
+      taskSpec:
+        results:
+          - name: provision-path
+            description: Path to the latest AWS Kind provision task YAML
+          - name: deprovision-path
+            description: Path to the latest AWS Kind deprovision task YAML
+        steps:
+          - name: find-latest
+            image: registry.redhat.io/openshift4/ose-cli:4.13@sha256:e70eb2be867f1236b19f5cbfeb8e0625737ce0ec1369e32a4f9f146aaaf68d49
+            env:
+              - {name: GIT_URL, value: $(params.git-url)}
+              - {name: REVISION, value: $(params.revision)}
+            script: |
+              #!/usr/bin/env bash
+              set -o errexit -o nounset -o pipefail
+              git init /tmp/repo
+              cd /tmp/repo
+              git remote add origin "${GIT_URL}"
+              git fetch --depth 1 origin "${REVISION}"
+              find_latest_task() {
+                local task_dir="$1"
+                local latest_dir
+                latest_dir=$(git ls-tree -d --name-only FETCH_HEAD "${task_dir}/" \
+                  | sort -V | tail -1)
+                if [[ -z "${latest_dir}" ]]; then
+                  echo "ERROR: No version directories found under ${task_dir}" >&2
+                  exit 1
+                fi
+                local task_file
+                task_file=$(git ls-tree --name-only FETCH_HEAD "${latest_dir}/" \
+                  | grep '\.yaml$' | head -1)
+                if [[ -z "${task_file}" ]]; then
+                  echo "ERROR: No YAML file found in ${latest_dir}" >&2
+                  exit 1
+                fi
+                echo "${task_file}"
+              }
+              PROVISION_PATH=$(find_latest_task "tasks/mapt-oci/kind-aws-spot/provision")
+              DEPROVISION_PATH=$(find_latest_task "tasks/mapt-oci/kind-aws-spot/deprovision")
+              printf '%s' "${PROVISION_PATH}" > "$(results.provision-path.path)"
+              printf '%s' "${DEPROVISION_PATH}" > "$(results.deprovision-path.path)"
     - name: provision-kind-cluster
+      runAfter: [resolve-latest-task-versions]
       taskRef:
         resolver: git
         params:
@@ -56,7 +99,7 @@ spec:
           - name: revision
             value: $(params.revision)
           - name: pathInRepo
-            value: tasks/mapt-oci/kind-aws-spot/provision/0.4/kind-aws-provision.yaml
+            value: $(tasks.resolve-latest-task-versions.results.provision-path)
       params:
         - name: secret-aws-credentials
           value: konflux-test-infra
@@ -92,7 +135,7 @@ spec:
           - name: revision
             value: $(params.revision)
           - name: pathInRepo
-            value: tasks/mapt-oci/kind-aws-spot/deprovision/0.2/kind-aws-deprovision.yaml
+            value: $(tasks.resolve-latest-task-versions.results.deprovision-path)
       params:
         - name: secret-aws-credentials
           value: konflux-test-infra
