@@ -64,6 +64,10 @@ spec:
           value: $(context.pipelineRun.uid)
         - name: id
           value: $(params.cluster-id)
+        - name: catalog-revision
+          value: $(params.revision)
+        - name: catalog-url
+          value: $(params.git-url)
         - name: tags
           value: 'owner=konflux-devprod@redhat.com,project=Konflux,created-by=integration-pipeline,component=tekton-integration-catalog,pipelinerun=$(context.pipelineRun.name)'
         - name: ownerKind
