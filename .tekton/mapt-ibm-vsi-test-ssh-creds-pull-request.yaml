@@ -64,7 +64,7 @@ spec:
           params:
             - {name: url, value: $(params.git-url)}
             - {name: revision, value: $(params.revision)}
-            - {name: pathInRepo, value: tasks/mapt-oci/kind-ibm-provision/0.3/kind-ibm-provision.yaml}
+            - {name: pathInRepo, value: tasks/mapt-oci/kind-ibm-provision/0.4/kind-ibm-provision.yaml}
         params:
           - {name: secret-ibmcloud-credentials, value: ibmcloud-mapt-credentials}
           - {name: cluster-access-secret-name, value: $(context.pipelineRun.uid)}
