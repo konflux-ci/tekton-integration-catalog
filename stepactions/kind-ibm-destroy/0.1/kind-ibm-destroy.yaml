@@ -12,10 +12,10 @@ metadata:
     tekton.dev/tags: infrastructure, ibm, kind
     tekton.dev/displayName: "Kind on IBM Cloud - Destroy"
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.6"
+    mapt/version: "0.14.8"
 spec:
   description: Destroys a Kind cluster on IBM Cloud using the same mapt state backend used for provisioning.
-  image: quay.io/redhat-developer/mapt:v0.14.6@sha256:71d0af27c12773f193ce2552fe2e567396e4363cc8de4193d186d5436e56a7b1
+  image: quay.io/redhat-developer/mapt:v0.14.8@sha256:94122a805e665cb4ee11542d9e3cbb4554358455f93a3d5aa75e6a083521acb4
   params:
     - name: ibm-credentials-volume
       type: string
@@ -57,6 +57,7 @@ spec:
   script: |
     #!/usr/bin/env bash
     set -o errexit -o nounset -o pipefail
+    echo "[INFO] mapt version: $(mapt version 2>/dev/null || echo unknown)"
     IBMCLOUD_API_KEY="$(cat /opt/ibm-credentials/IBMCLOUD_API_KEY)"
     export IBMCLOUD_API_KEY
     IBMCLOUD_COS_ACCESS_KEY_ID="$(cat /opt/ibm-credentials/IBMCLOUD_COS_ACCESS_KEY_ID)"
