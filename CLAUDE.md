@@ -50,6 +50,12 @@ yamllint .
 
 # Dry-run validate a task against a cluster with Tekton installed
 kubectl apply -f tasks/my-task/0.1/my-task.yaml --dry-run=server
+
+# Check that all .tekton/ pathInRepo references resolve and point at the newest version
+scripts/check-pipeline-refs.sh
+
+# Check that all mapt image references share one version and annotations match
+scripts/check-mapt-version.sh
 ```
 
 ### Adding a New Task

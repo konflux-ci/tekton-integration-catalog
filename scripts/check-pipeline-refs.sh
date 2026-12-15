@@ -47,7 +47,7 @@ while IFS= read -r tekton_file; do
   #     value: <path>
   # or in flow style:
   #   {name: pathInRepo, value: <path>}
-  grep -n 'pathInRepo' "$tekton_file" | while IFS= read -r match; do
+  while IFS= read -r match; do
     lineno="${match%%:*}"
     line="${match#*:}"
 
@@ -98,7 +98,7 @@ while IFS= read -r tekton_file; do
         errors=$((errors + 1))
       fi
     fi
-  done || true
+  done < <(grep -n 'pathInRepo' "$tekton_file")
 done < <(find "${REPO_ROOT}/.tekton" -name '*.yaml' -type f 2>/dev/null)
 
 if [[ "$errors" -gt 0 ]]; then
