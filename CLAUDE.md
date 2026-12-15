@@ -155,6 +155,10 @@ The test runner creates a namespace `{task-name}-{version-with-hyphens}`, applie
 
 Versions are **directory-based**: `tasks/<name>/0.1/`, `tasks/<name>/0.2/`, etc. Multiple versions coexist. Create a new version when the interface changes (params, workspaces, results), behavior is not backward-compatible, or a critical fix requires a different implementation. Never modify an existing version's interface.
 
+### Paired Task Conventions
+
+Provision and deprovision tasks are paired (e.g., `kind-aws-provision` and `kind-aws-deprovision`). When adding new interface params to one, create a corresponding new version of the other to maintain parity. For example, if provision/0.4 adds `catalog-revision` and `catalog-url`, create deprovision/0.3 with the same params rather than modifying deprovision/0.2.
+
 ### Task YAML Conventions
 
 - **API version**: Prefer `tekton.dev/v1`; legacy tasks may use `v1beta1`
