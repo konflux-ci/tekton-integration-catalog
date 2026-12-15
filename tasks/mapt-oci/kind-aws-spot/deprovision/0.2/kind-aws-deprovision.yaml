@@ -12,7 +12,7 @@ metadata:
     tekton.dev/tags: infrastructure, aws, kind
     tekton.dev/displayName: "Kind Cloud Single Node - Destroy"
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.6"
+    mapt/version: "0.14.5"
 spec:
   description: |
     Tears down a Kind cluster that was previously provisioned on AWS using the Mapt CLI.
@@ -93,14 +93,6 @@ spec:
       type: string
       description: |
         The registry secrets where artifacts will be stored.
-    - name: catalog-revision
-      type: string
-      default: "main"
-      description: Git revision from which nested StepActions are resolved.
-    - name: catalog-url
-      type: string
-      default: "https://github.com/konflux-ci/tekton-integration-catalog.git"
-      description: Git repository URL from which nested StepActions are resolved.
     - name: force-destroy
       type: string
       description: |
@@ -114,9 +106,9 @@ spec:
         resolver: git
         params:
           - name: url
-            value: $(params.catalog-url)
+            value: https://github.com/konflux-ci/tekton-integration-catalog
           - name: revision
-            value: $(params.catalog-revision)
+            value: main
           - name: pathInRepo
             value: stepactions/gather-cluster-resources/0.1/gather-cluster-resources.yaml
       params:
@@ -137,9 +129,9 @@ spec:
         resolver: git
         params:
           - name: url
-            value: $(params.catalog-url)
+            value: https://github.com/konflux-ci/tekton-integration-catalog.git
           - name: revision
-            value: $(params.catalog-revision)
+            value: main
           - name: pathInRepo
             value: stepactions/secure-push-oci/0.1/secure-push-oci.yaml
       params:
@@ -159,9 +151,9 @@ spec:
         resolver: git
         params:
           - name: url
-            value: $(params.catalog-url)
+            value: https://github.com/konflux-ci/tekton-integration-catalog.git
           - name: revision
-            value: $(params.catalog-revision)
+            value: main
           - name: pathInRepo
             value: stepactions/kind-aws-destroy/0.1/kind-aws-destroy.yaml
       params:
