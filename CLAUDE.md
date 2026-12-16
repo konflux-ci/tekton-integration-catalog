@@ -52,6 +52,30 @@ yamllint .
 kubectl apply -f tasks/my-task/0.1/my-task.yaml --dry-run=server
 ```
 
+### Validate Shell Scripts
+
+When creating or modifying shell scripts (`.sh` files), validate them before committing:
+
+```bash
+# Syntax-check modified shell scripts (catches unbound variables, syntax errors)
+bash -n path/to/script.sh
+
+# Run ShellCheck for deeper static analysis (matches CI shellcheck gate)
+shellcheck path/to/script.sh
+
+# Run guardrail checks to verify cross-file consistency
+scripts/check-mapt-version.sh    # Verifies mapt image refs share one pinned version
+scripts/check-pipeline-refs.sh   # Verifies .tekton/ pathInRepo refs resolve correctly
+
+# Verify CLI commands you reference actually exist
+<tool> --help   # e.g., mapt --help — confirm subcommands before using them
+```
+
+- Run `bash -n` on **every** modified script — it catches syntax errors and unbound variables instantly
+- Run `shellcheck` for lint-level issues (matches the CI `shellcheck.yaml` gate)
+- Run the guardrail scripts when changes touch mapt image references or `.tekton/` pipeline refs
+- Test regex patterns against edge cases (suffixed versions like `v1.2.3-rc.1`, digests with/without tags)
+
 ### Adding a New Task
 
 1. Create `tasks/<category>/<name>/<version>/<name>.yaml` following the [Tekton Task spec](https://tekton.dev/docs/pipelines/tasks/)
@@ -81,8 +105,8 @@ kubectl apply -f tasks/my-task/0.1/my-task.yaml --dry-run=server
 | `gitleaks.yaml` | PR | Secret detection via Gitleaks (differential, redacted output) |
 | `validate-task-and-pipeline-yamls.yaml` | PR, merge queue | `kubectl apply --dry-run=server` on all tasks, stepactions, pipelines (Kind + Tekton) |
 | `run-task-tests.yaml` | PR, merge queue | Detects changed `tasks/**/*.{yaml,sh}`, runs functional tests for tasks with a `tests/` directory (Kind + Konflux CI) |
-| `check-mapt-version.yaml` | PR, merge queue | Verifies all mapt image references share one pinned version and match `mapt/version` annotations |
-| `check-pipeline-refs.yaml` | PR, merge queue | Verifies `.tekton/` `pathInRepo` references resolve to existing files and point at the newest version directory |
+| `check-mapt-version.yaml` | PR, merge queue | Verifies all mapt image references share one pinned version and match `mapt/version` annotations (run locally: `scripts/check-mapt-version.sh`) |
+| `check-pipeline-refs.yaml` | PR, merge queue | Verifies `.tekton/` `pathInRepo` references resolve to existing files and point at the newest version directory (run locally: `scripts/check-pipeline-refs.sh`) |
 | `validate-agents-md.yaml` | PR | Ensures `AGENTS.md` stays under 60 lines |
 
 CI only runs functional tests for **changed** tasks that have tests — adding `tests/` to a task directory opts it into the test gate.
