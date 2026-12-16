@@ -57,6 +57,9 @@ spec:
   script: |
     #!/usr/bin/env bash
     set -o errexit -o nounset -o pipefail
+
+    echo "[INFO] mapt image: quay.io/redhat-developer/mapt:v0.14.8@sha256:94122a805e665cb4ee11542d9e3cbb4554358455f93a3d5aa75e6a083521acb4"
+
     IBMCLOUD_API_KEY="$(cat /opt/ibm-credentials/IBMCLOUD_API_KEY)"
     export IBMCLOUD_API_KEY
     IBMCLOUD_COS_ACCESS_KEY_ID="$(cat /opt/ibm-credentials/IBMCLOUD_COS_ACCESS_KEY_ID)"
@@ -68,8 +71,6 @@ spec:
       export IBMCLOUD_COS_ENDPOINT
     fi
     [[ "${PARAM_DEBUG}" == "true" ]] && set -x
-
-    echo "[INFO] mapt image: quay.io/redhat-developer/mapt:v0.14.8@sha256:94122a805e665cb4ee11542d9e3cbb4554358455f93a3d5aa75e6a083521acb4"
 
     cmd=(mapt ibmcloud kind destroy \
       --project-name "kind-${PARAM_ID}" \

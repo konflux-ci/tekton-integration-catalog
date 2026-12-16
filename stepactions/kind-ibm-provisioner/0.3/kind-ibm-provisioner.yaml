@@ -142,7 +142,13 @@ spec:
     fi
     [[ -n "${PARAM_TIMEOUT}" ]] && cmd+=(--timeout "${PARAM_TIMEOUT}")
     if [[ -n "${LOG_FILENAME:-}" ]]; then
+      set +o errexit
       "${cmd[@]}" 2>&1 | tee "${LOG_FILENAME}"
-      exit "${PIPESTATUS[0]}"
+      exit_code="${PIPESTATUS[0]}"
+      set -o errexit
+    else
+      "${cmd[@]}"
+      exit_code="$?"
     fi
-    "${cmd[@]}"
+    echo "[INFO] cluster provisioning finished with exit code $exit_code"
+    exit "$exit_code"
