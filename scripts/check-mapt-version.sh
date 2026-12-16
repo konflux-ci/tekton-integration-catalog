@@ -16,10 +16,12 @@ cd "$REPO_ROOT"
 # Each entry is a grep -F pattern matched against the file path.
 # Keep this list sorted and annotated.
 ALLOWLIST=(
-  # Superseded provisioner StepActions stay on v0.14.6 (see KFLUXDP-1501)
+  # Superseded StepActions stay on v0.14.6 (see KFLUXDP-1501)
   "stepactions/kind-aws-provisioner/0.1/"
+  "stepactions/kind-aws-destroy/0.1/"
   "stepactions/kind-ibm-provisioner/0.1/"
   "stepactions/kind-ibm-provisioner/0.2/"
+  "stepactions/kind-ibm-destroy/0.1/"
   # Superseded task versions stay on their existing pins
   "tasks/mapt-oci/kind-aws-spot/provision/0.1/"
   "tasks/mapt-oci/kind-aws-spot/provision/0.2/"
@@ -27,6 +29,7 @@ ALLOWLIST=(
   "tasks/mapt-oci/kind-aws-spot/provision/0.4/"
   "tasks/mapt-oci/kind-aws-spot/deprovision/0.1/"
   "tasks/mapt-oci/kind-aws-spot/deprovision/0.2/"
+  "tasks/mapt-oci/kind-ibm-deprovision/0.1/"
   "tasks/mapt-oci/kind-ibm-provision/0.1/"
   "tasks/mapt-oci/kind-ibm-provision/0.2/"
   "tasks/mapt-oci/kind-ibm-provision/0.3/"

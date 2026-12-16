@@ -2,7 +2,7 @@
 
 **Version:** 0.3
 
-Safely deprovision a Kind cluster on AWS that was previously created using the [`kind-aws-provision`](../../provision/0.4/kind-aws-provision.yaml) task.
+Safely deprovision a Kind cluster on AWS that was previously created using the [`kind-aws-provision`](../../provision/0.5/kind-aws-provision.yaml) task.
 
 ---
 
@@ -93,7 +93,7 @@ data:
 
 ### 🔑 `cluster-access-secret`
 
-Provides the `kubeconfig` needed to connect to the Kind cluster. This secret is being created by [kind-aws-provision](../../provision/0.4/kind-aws-provision.yaml).
+Provides the `kubeconfig` needed to connect to the Kind cluster. This secret is being created by [kind-aws-provision](../../provision/0.5/kind-aws-provision.yaml).
 
 **Required key:**
 

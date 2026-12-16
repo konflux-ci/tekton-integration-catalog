@@ -128,8 +128,7 @@ spec:
       mountPath: $(params.cluster-info-path)
   script: |
     #!/bin/bash
-    set -euo pipefail
-    if [[ "${PARAM_DEBUG}" == "true" ]]; then set -xeuo pipefail; fi
+    set -o errexit -o nounset -o pipefail
 
     echo "[INFO] mapt image: quay.io/redhat-developer/mapt:v0.14.8@sha256:94122a805e665cb4ee11542d9e3cbb4554358455f93a3d5aa75e6a083521acb4"
 
@@ -146,6 +145,8 @@ spec:
       AWS_VPC_ID=$(cat /opt/aws-credentials/vpc-id)
     fi
     export AWS_VPC_ID
+
+    [[ "${PARAM_DEBUG}" == "true" ]] && set -x
 
     cmd=(mapt aws kind create
       --project-name "kind-${PARAM_ID}"
@@ -176,8 +177,10 @@ spec:
     fi
 
     if [[ -n "${LOG_FILENAME:-}" ]]; then
+      set +o errexit
       "${cmd[@]}" 2>&1 | tee "$LOG_FILENAME"
       exit_code="${PIPESTATUS[0]}"
+      set -o errexit
     else
       "${cmd[@]}"
       exit_code="$?"
