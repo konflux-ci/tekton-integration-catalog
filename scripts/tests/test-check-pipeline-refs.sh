@@ -238,6 +238,100 @@ YAML
   teardown_fixture "$fixture"
 }
 
+# ── helpers for allowlist testing ──────────────────────────────────────────
+
+# setup_fixture_with_allowlist ENTRY...
+# Like setup_fixture, but creates a real copy of check-pipeline-refs.sh with
+# the given pathInRepo values added to the ALLOWED_STALE_REFS array.
+setup_fixture_with_allowlist() {
+  local tmpdir
+  tmpdir="$(mktemp -d)"
+  mkdir -p "${tmpdir}/scripts" "${tmpdir}/.tekton"
+  # Copy (not symlink) so we can patch the allowlist.
+  cp "${CHECK_SCRIPT}" "${tmpdir}/scripts/check-pipeline-refs.sh"
+  # Build the replacement block with the requested entries.
+  local entries=""
+  for entry in "$@"; do
+    entries="${entries}  ${entry}"$'\n'
+  done
+  # Replace the placeholder comment with real entries.
+  local patched
+  patched="$(awk -v entries="${entries}" '
+    /# \(none currently\)/ { printf "%s", entries; next }
+    { print }
+  ' "${tmpdir}/scripts/check-pipeline-refs.sh")"
+  printf '%s\n' "${patched}" > "${tmpdir}/scripts/check-pipeline-refs.sh"
+  echo "${tmpdir}"
+}
+
+# ── allowlist test cases ──────────────────────────────────────────────────
+
+test_allowed_stale_ref_passes() {
+  local fixture
+  fixture="$(setup_fixture_with_allowlist "stepactions/my-action/0.1/my-action.yaml")"
+  # Create versions 0.1 and 0.2; reference points at stale 0.1.
+  mkdir -p "${fixture}/stepactions/my-action/0.1"
+  mkdir -p "${fixture}/stepactions/my-action/0.2"
+  echo "placeholder" > "${fixture}/stepactions/my-action/0.1/my-action.yaml"
+  echo "placeholder" > "${fixture}/stepactions/my-action/0.2/my-action.yaml"
+  cat > "${fixture}/.tekton/pr.yaml" <<'YAML'
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+spec:
+  pipelineSpec:
+    tasks:
+      - name: my-task
+        taskRef:
+          resolver: bundles
+          params:
+            - name: pathInRepo
+              value: stepactions/my-action/0.1/my-action.yaml
+YAML
+  run_check "$fixture"
+  assert_pass "allowlisted stale ref → pass (not flagged as error)"
+  assert_output_contains "allowlist info message" "allowed"
+  teardown_fixture "$fixture"
+}
+
+test_allowed_stale_ref_does_not_suppress_other_errors() {
+  local fixture
+  fixture="$(setup_fixture_with_allowlist "stepactions/pinned/0.1/pinned.yaml")"
+  # Allowlisted stale ref → should pass.
+  mkdir -p "${fixture}/stepactions/pinned/0.1"
+  mkdir -p "${fixture}/stepactions/pinned/0.2"
+  echo "placeholder" > "${fixture}/stepactions/pinned/0.1/pinned.yaml"
+  echo "placeholder" > "${fixture}/stepactions/pinned/0.2/pinned.yaml"
+  # Non-allowlisted stale ref → should still fail.
+  mkdir -p "${fixture}/stepactions/other/0.1"
+  mkdir -p "${fixture}/stepactions/other/0.2"
+  echo "placeholder" > "${fixture}/stepactions/other/0.1/other.yaml"
+  echo "placeholder" > "${fixture}/stepactions/other/0.2/other.yaml"
+  cat > "${fixture}/.tekton/pr.yaml" <<'YAML'
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+spec:
+  pipelineSpec:
+    tasks:
+      - name: pinned-task
+        taskRef:
+          resolver: bundles
+          params:
+            - name: pathInRepo
+              value: stepactions/pinned/0.1/pinned.yaml
+      - name: other-task
+        taskRef:
+          resolver: bundles
+          params:
+            - name: pathInRepo
+              value: stepactions/other/0.1/other.yaml
+YAML
+  run_check "$fixture"
+  assert_fail "allowlist does not suppress non-allowlisted errors → fail"
+  assert_output_contains "allowlisted ref shows INFO" "allowed"
+  assert_output_contains "non-allowlisted ref shows ERROR" "uses version 0.1 but newest is 0.2"
+  teardown_fixture "$fixture"
+}
+
 # ── run all tests ────────────────────────────────────────────────────────
 
 echo "=== check-pipeline-refs.sh tests ==="
@@ -248,6 +342,8 @@ test_missing_file_reference
 test_non_versioned_path_skipped
 test_flow_style_valid_reference
 test_flow_style_stale_reference
+test_allowed_stale_ref_passes
+test_allowed_stale_ref_does_not_suppress_other_errors
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed"
 
