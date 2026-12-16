@@ -36,7 +36,7 @@ In addition to the basic teardown, it can optionally:
 | `pipeline-aggregate-status` | Status of the overall pipeline run (e.g., Succeeded, Failed). Used for conditional logic.    | `None`               | ❌        |
 | `cluster-access-secret`   | Name of the Kubernetes Secret containing the base64-encoded kubeconfig                           | —                    | ✅        |
 | `oci-container`           | ORAS-compliant OCI registry reference where collected artifacts will be pushed                  | —                    | ✅        |
-| `oci-credentials`         | Name of the secret containing the `oci-storage-dockerconfigjson` key with registry credentials  | `konflux-test-infra` | ✅        |
+| `oci-credentials`         | Name of the secret containing the `oci-storage-dockerconfigjson` key with registry credentials  | —                    | ✅        |
 | `catalog-revision`        | Git revision from which nested StepActions are resolved                                         | `main`               | ❌        |
 | `catalog-url`             | Git repository URL from which nested StepActions are resolved                                   | `https://github.com/konflux-ci/tekton-integration-catalog.git` | ❌ |
 

@@ -12,12 +12,12 @@ metadata:
     tekton.dev/tags: infrastructure, aws, kind
     tekton.dev/displayName: "Kind on AWS - Destroy"
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.6"
+    mapt/version: "0.14.8"
 spec:
   description: |
     Destroys a Kind cluster previously provisioned on AWS using the Mapt CLI.
     Matches the environment ID used during provisioning to scope the cleanup operation.
-  image: quay.io/redhat-developer/mapt:v0.14.6
+  image: quay.io/redhat-developer/mapt:v0.14.8@sha256:94122a805e665cb4ee11542d9e3cbb4554358455f93a3d5aa75e6a083521acb4
   params:
     - name: aws-credentials-volume
       type: string
@@ -47,6 +47,8 @@ spec:
     #!/bin/bash
     set -euo pipefail
     if [[ "${PARAM_DEBUG}" == "true" ]]; then set -xeuo pipefail; fi
+
+    echo "[INFO] mapt image version: $(mapt version 2>/dev/null || echo unknown)"
 
     AWS_ACCESS_KEY_ID=$(cat /opt/aws-credentials/access-key)
     export AWS_ACCESS_KEY_ID
