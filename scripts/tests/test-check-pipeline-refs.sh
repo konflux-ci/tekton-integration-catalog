@@ -186,6 +186,58 @@ YAML
   teardown_fixture "$fixture"
 }
 
+test_flow_style_valid_reference() {
+  local fixture
+  fixture="$(setup_fixture)"
+  # Create a versioned task with version 0.4 as the newest.
+  mkdir -p "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.3"
+  mkdir -p "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.4"
+  echo "placeholder" > "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.4/kind-ibm-provision.yaml"
+  # .tekton file using flow-style syntax pointing at the newest version.
+  cat > "${fixture}/.tekton/pr.yaml" <<'YAML'
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+spec:
+  pipelineSpec:
+    tasks:
+      - name: provision
+        taskRef:
+          resolver: git
+          params:
+            - {name: pathInRepo, value: tasks/mapt-oci/kind-ibm-provision/0.4/kind-ibm-provision.yaml}
+YAML
+  run_check "$fixture"
+  assert_pass "flow-style valid ref → pass"
+  teardown_fixture "$fixture"
+}
+
+test_flow_style_stale_reference() {
+  local fixture
+  fixture="$(setup_fixture)"
+  # Create versioned tasks 0.3 and 0.4 — reference points at stale 0.3.
+  mkdir -p "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.3"
+  mkdir -p "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.4"
+  echo "placeholder" > "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.3/kind-ibm-provision.yaml"
+  echo "placeholder" > "${fixture}/tasks/mapt-oci/kind-ibm-provision/0.4/kind-ibm-provision.yaml"
+  # .tekton file using flow-style syntax pointing at stale version.
+  cat > "${fixture}/.tekton/pr.yaml" <<'YAML'
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+spec:
+  pipelineSpec:
+    tasks:
+      - name: provision
+        taskRef:
+          resolver: git
+          params:
+            - {name: pathInRepo, value: tasks/mapt-oci/kind-ibm-provision/0.3/kind-ibm-provision.yaml}
+YAML
+  run_check "$fixture"
+  assert_fail "flow-style stale ref → fail"
+  assert_output_contains "flow-style stale error message" "uses version 0.3 but newest is 0.4"
+  teardown_fixture "$fixture"
+}
+
 # ── run all tests ────────────────────────────────────────────────────────
 
 echo "=== check-pipeline-refs.sh tests ==="
@@ -194,6 +246,8 @@ test_valid_newest_version
 test_stale_version_reference
 test_missing_file_reference
 test_non_versioned_path_skipped
+test_flow_style_valid_reference
+test_flow_style_stale_reference
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed"
 

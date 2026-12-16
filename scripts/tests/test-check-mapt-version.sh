@@ -156,6 +156,36 @@ test_no_annotation_ok() {
   teardown_fixture "$fixture"
 }
 
+test_allowlist_exclusion() {
+  local fixture
+  fixture="$(setup_fixture)"
+  # Create a non-exception file at the current version.
+  create_mapt_yaml "${fixture}/stepactions/foo/0.1/foo.yaml" "v0.14.8" "0.14.8"
+  # Create a file at an ALLOWED_EXCEPTIONS path with a different version.
+  # This path is in the hardcoded allowlist and should be skipped.
+  create_mapt_yaml \
+    "${fixture}/tasks/mapt-oci/kind-aws-spot/provision/0.1/kind-aws-provision.yaml" \
+    "v0.14.6" "0.14.6"
+  run_check "$fixture"
+  assert_pass "allowlisted file with different version → pass (excluded)"
+  teardown_fixture "$fixture"
+}
+
+test_allowlist_annotation_mismatch_excluded() {
+  local fixture
+  fixture="$(setup_fixture)"
+  # Create a non-exception file that is consistent.
+  create_mapt_yaml "${fixture}/stepactions/foo/0.1/foo.yaml" "v0.14.8" "0.14.8"
+  # Create an allowlisted file with a mismatched annotation — should be excluded
+  # from the annotation check too.
+  create_mapt_yaml \
+    "${fixture}/tasks/mapt-oci/kind-aws-spot/deprovision/0.2/kind-aws-deprovision.yaml" \
+    "v0.14.6" "0.14.8"
+  run_check "$fixture"
+  assert_pass "allowlisted file with annotation mismatch → pass (excluded)"
+  teardown_fixture "$fixture"
+}
+
 # ── run all tests ────────────────────────────────────────────────────────
 
 echo "=== check-mapt-version.sh tests ==="
@@ -164,6 +194,8 @@ test_consistent_versions
 test_version_drift
 test_annotation_mismatch
 test_no_annotation_ok
+test_allowlist_exclusion
+test_allowlist_annotation_mismatch_excluded
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed"
 

@@ -85,7 +85,7 @@ done < <(find "${REPO_ROOT}/stepactions" "${REPO_ROOT}/tasks" \
   -name '*.yaml' -type f 2>/dev/null)
 
 # Check that all non-exception files share one version.
-if [[ -n "${version_map[@]+x}" ]]; then
+if [[ -n "${version_map[*]+x}" ]]; then
   declare -A unique_versions
   for file in "${!version_map[@]}"; do
     unique_versions["${version_map[$file]}"]=1
