@@ -171,6 +171,43 @@ spec:
   image: quay.io/example/other:v1.0"
 run_test "no mapt references passes" 0 "${FIXTURE}"
 
+# 7. Suffixed tag (prerelease) — should fail
+FIXTURE="${WORK_DIR}/suffixed-tag"
+init_fixture "${FIXTURE}"
+add_yaml "${FIXTURE}" "stepactions/kind-aws-provisioner/0.2/kind-aws-provisioner.yaml" \
+"apiVersion: tekton.dev/v1alpha1
+kind: StepAction
+metadata:
+  name: kind-aws-provisioner
+  annotations:
+    mapt/version: \"0.14.8\"
+spec:
+  image: quay.io/redhat-developer/mapt:v0.14.8-rc.1@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+run_test "suffixed tag (prerelease) fails" 1 "${FIXTURE}"
+
+# 8. Same tag, different digest — should fail
+FIXTURE="${WORK_DIR}/wrong-digest"
+init_fixture "${FIXTURE}"
+add_yaml "${FIXTURE}" "stepactions/kind-aws-provisioner/0.2/kind-aws-provisioner.yaml" \
+"apiVersion: tekton.dev/v1alpha1
+kind: StepAction
+metadata:
+  name: kind-aws-provisioner
+  annotations:
+    mapt/version: \"0.14.8\"
+spec:
+  image: quay.io/redhat-developer/mapt:v0.14.8@sha256:abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234"
+add_yaml "${FIXTURE}" "stepactions/kind-ibm-provisioner/0.3/kind-ibm-provisioner.yaml" \
+"apiVersion: tekton.dev/v1alpha1
+kind: StepAction
+metadata:
+  name: kind-ibm-provisioner
+  annotations:
+    mapt/version: \"0.14.8\"
+spec:
+  image: quay.io/redhat-developer/mapt:v0.14.8@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+run_test "same tag wrong digest fails" 1 "${FIXTURE}"
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

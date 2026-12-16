@@ -62,16 +62,12 @@ while IFS= read -r filepath; do
     continue
   fi
   while IFS= read -r line_content; do
-    # Extract the full image reference: tag@digest
-    # Anchor the tag so v0.14.8-rc.1 is not read as v0.14.8
-    img_ref="$(echo "$line_content" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+' || true)"
-    if [[ -z "$img_ref" ]]; then
-      # Has a mapt image ref but no tag+digest — flag it
-      tag_only="$(echo "$line_content" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+(?=[\s"'"'"']|$)' || true)"
-      if [[ -n "$tag_only" ]]; then
-        echo "ERROR: ${filepath}: mapt image uses tag-only '${tag_only}' — digest is required"
-        errors=$((errors + 1))
-      fi
+    # Extract the full reference after the colon (up to first whitespace/quote)
+    img_ref="$(echo "$line_content" | grep -oP 'quay\.io/redhat-developer/mapt:\K[^"'"'"'[:space:]]+' || true)"
+    [[ -z "$img_ref" ]] && continue
+    if [[ ! "$img_ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]{64}$ ]]; then
+      echo "ERROR: ${filepath}: malformed or unpinned mapt reference '${img_ref}'"
+      errors=$((errors + 1))
       continue
     fi
     version_files["$img_ref"]+="${filepath} "
