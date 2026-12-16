@@ -7,8 +7,9 @@
 #   0 — all references are consistent
 #   1 — version drift or annotation mismatch detected
 #
-# Files in the allowlist are excluded from the single-version check.
-# They must still have a consistent annotation ↔ image tag.
+# Files in the allowlist are excluded from both the single-version check
+# and the annotation consistency check (they may carry pre-existing
+# mismatches that are out of scope).
 set -o errexit -o nounset -o pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,8 +35,8 @@ ALLOWED_EXCEPTIONS=(
 
 is_allowed() {
   local rel="$1"
-  for exc in "${ALLOWED_EXCEPTIONS[@]+"${ALLOWED_EXCEPTIONS[@]}"}"; do
-    [[ "$rel" == "$exc" ]] && return 0
+  for allowed in "${ALLOWED_EXCEPTIONS[@]+"${ALLOWED_EXCEPTIONS[@]}"}"; do
+    [[ "$rel" == "$allowed" ]] && return 0
   done
   return 1
 }
@@ -84,7 +85,7 @@ done < <(find "${REPO_ROOT}/stepactions" "${REPO_ROOT}/tasks" \
   -name '*.yaml' -type f 2>/dev/null)
 
 # Check that all non-exception files share one version.
-if [[ ${#version_map[@]} -gt 0 ]]; then
+if [[ -n "${version_map[@]+x}" ]]; then
   declare -A unique_versions
   for file in "${!version_map[@]}"; do
     unique_versions["${version_map[$file]}"]=1
