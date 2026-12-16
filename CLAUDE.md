@@ -57,22 +57,25 @@ kubectl apply -f tasks/my-task/0.1/my-task.yaml --dry-run=server
 When creating or modifying shell scripts (`.sh` files), validate them before committing:
 
 ```bash
-# Syntax-check modified shell scripts (catches unbound variables, syntax errors)
+# Syntax-check modified shell scripts (catches syntax errors like missing fi/done, unmatched quotes)
 bash -n path/to/script.sh
 
 # Run ShellCheck for deeper static analysis (matches CI shellcheck gate)
 shellcheck path/to/script.sh
 
 # Run guardrail checks to verify cross-file consistency
-scripts/check-mapt-version.sh    # Verifies mapt image refs share one pinned version
-scripts/check-pipeline-refs.sh   # Verifies .tekton/ pathInRepo refs resolve correctly
+# Verifies mapt image refs share one pinned version
+scripts/check-mapt-version.sh
+# Verifies .tekton/ pathInRepo refs resolve correctly
+scripts/check-pipeline-refs.sh
 
 # Verify CLI commands you reference actually exist
-<tool> --help   # e.g., mapt --help — confirm subcommands before using them
+# e.g., mapt --help — confirm subcommands before using them
+<tool> --help
 ```
 
-- Run `bash -n` on **every** modified script — it catches syntax errors and unbound variables instantly
-- Run `shellcheck` for lint-level issues (matches the CI `shellcheck.yaml` gate)
+- Run `bash -n` on **every** modified script — it catches syntax errors instantly
+- Run `shellcheck` for lint-level issues (matches the CI `shellcheck.yaml` gate) — also catches unbound/unassigned variable references (SC2154)
 - Run the guardrail scripts when changes touch mapt image references or `.tekton/` pipeline refs
 - Test regex patterns against edge cases (suffixed versions like `v1.2.3-rc.1`, digests with/without tags)
 
