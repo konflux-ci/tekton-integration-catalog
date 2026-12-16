@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # check-mapt-version.sh — verify that all quay.io/redhat-developer/mapt:
-# image references share one version and that the version matches the
-# mapt/version annotation on each file.
+# image references share one version (tag+digest) and that the version
+# matches the mapt/version annotation on each file.
 #
 # Superseded StepAction versions and fedora-virtual-machine tasks are
 # allowlisted because they intentionally stay on older pins.
@@ -10,6 +10,7 @@
 set -o errexit -o nounset -o pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
 
 # Allowlist: paths that intentionally pin an older mapt version.
 # Each entry is a grep -F pattern matched against the file path.
@@ -45,29 +46,39 @@ is_allowlisted() {
 }
 
 errors=0
+canonical_version=""
 
-# --- Check 1: all non-allowlisted mapt image refs share one version ---
+# --- Check 1: all non-allowlisted mapt image refs share one tag+digest ---
 
 echo "Checking mapt image version consistency ..."
 
-# Collect image versions from non-allowlisted files.
+# Enumerate tracked YAML files via git ls-files to avoid .worktrees / gitignored dirs.
 declare -A version_files
-while IFS=: read -r filepath line_content; do
+while IFS= read -r filepath; do
   if is_allowlisted "$filepath"; then
     continue
   fi
-  # Extract the version tag (e.g. v0.14.8) from the image reference
-  img_version="$(echo "$line_content" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+' | sed 's/mapt://')"
-  if [[ -n "$img_version" ]]; then
-    version_files["$img_version"]+="${filepath} "
-  fi
-done < <(grep -rn 'quay\.io/redhat-developer/mapt:' "$REPO_ROOT" \
-           --include='*.yaml' --include='*.yml' \
-         | grep -v '\.git/')
+  while IFS= read -r line_content; do
+    # Extract the full image reference: tag@digest
+    # Anchor the tag so v0.14.8-rc.1 is not read as v0.14.8
+    img_ref="$(echo "$line_content" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+@sha256:[0-9a-f]+' || true)"
+    if [[ -z "$img_ref" ]]; then
+      # Has a mapt image ref but no tag+digest — flag it
+      tag_only="$(echo "$line_content" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+(?=[\s"'"'"']|$)' || true)"
+      if [[ -n "$tag_only" ]]; then
+        echo "ERROR: ${filepath}: mapt image uses tag-only '${tag_only}' — digest is required"
+        errors=$((errors + 1))
+      fi
+      continue
+    fi
+    version_files["$img_ref"]+="${filepath} "
+  done < <(grep 'quay\.io/redhat-developer/mapt:' "$filepath" 2>/dev/null || true)
+done < <(git ls-files -- 'stepactions/**/*.yaml' 'stepactions/**/*.yml' \
+                         'tasks/**/*.yaml' 'tasks/**/*.yml')
 
 unique_versions=("${!version_files[@]}")
 if [[ "${#unique_versions[@]}" -gt 1 ]]; then
-  echo "ERROR: multiple mapt versions found across non-allowlisted files:"
+  echo "ERROR: multiple mapt image references found across non-allowlisted files:"
   for v in "${unique_versions[@]}"; do
     echo "  ${v}:"
     for f in ${version_files[$v]}; do
@@ -77,47 +88,48 @@ if [[ "${#unique_versions[@]}" -gt 1 ]]; then
   errors=$((errors + 1))
 elif [[ "${#unique_versions[@]}" -eq 1 ]]; then
   canonical_version="${unique_versions[0]}"
-  echo "  Canonical mapt image version: ${canonical_version}"
+  echo "  Canonical mapt image reference: ${canonical_version}"
 else
   echo "  No non-allowlisted mapt image references found."
-  canonical_version=""
 fi
 
 # --- Check 2: mapt/version annotations match the image version ---
 
 echo "Checking mapt/version annotations ..."
 
-while IFS=: read -r filepath line_content; do
+# Extract the bare version from the canonical reference (e.g. 0.14.8 from mapt:v0.14.8@sha256:...)
+canonical_bare=""
+if [[ -n "$canonical_version" ]]; then
+  canonical_bare="$(echo "$canonical_version" | grep -oP 'mapt:v\K[0-9]+\.[0-9]+\.[0-9]+' || true)"
+fi
+
+while IFS= read -r filepath; do
   if is_allowlisted "$filepath"; then
     continue
   fi
-  # Extract the annotation value
-  ann_version="$(echo "$line_content" | sed 's/.*mapt\/version: *//' | tr -d '"' | tr -d "'" | xargs)"
-  if [[ -z "$ann_version" ]]; then
-    continue
-  fi
+  while IFS= read -r line_content; do
+    # Extract the annotation value
+    ann_version="$(echo "$line_content" | grep -oP 'mapt/version:\s*"?\K[0-9]+\.[0-9]+\.[0-9]+' || true)"
+    if [[ -z "$ann_version" ]]; then
+      continue
+    fi
 
-  # For files with an image reference, check the annotation matches the image tag
-  img_line="$(grep 'quay\.io/redhat-developer/mapt:' "$filepath" 2>/dev/null || true)"
-  if [[ -n "$img_line" ]]; then
-    img_version="$(echo "$img_line" | grep -oP 'mapt:v[0-9]+\.[0-9]+\.[0-9]+' | sed 's/mapt:v//')"
+    # For files with an image reference, check the annotation matches the image tag.
+    # Use head -1 to get only the first match (the YAML image: field, not echoed strings).
+    img_version="$(grep -oP 'mapt:v\K[0-9]+\.[0-9]+\.[0-9]+' "$filepath" 2>/dev/null | head -1 || true)"
     if [[ -n "$img_version" && "$ann_version" != "$img_version" ]]; then
       echo "ERROR: ${filepath}: mapt/version annotation '${ann_version}' does not match image version '${img_version}'"
       errors=$((errors + 1))
     fi
-  fi
 
-  # Check annotation matches the canonical version (without the 'v' prefix)
-  if [[ -n "$canonical_version" ]]; then
-    canonical_bare="${canonical_version#v}"
-    if [[ "$ann_version" != "$canonical_bare" ]]; then
+    # Check annotation matches the canonical version
+    if [[ -n "$canonical_bare" && "$ann_version" != "$canonical_bare" ]]; then
       echo "ERROR: ${filepath}: mapt/version annotation '${ann_version}' does not match canonical version '${canonical_bare}'"
       errors=$((errors + 1))
     fi
-  fi
-done < <(grep -rn 'mapt/version:' "$REPO_ROOT" \
-           --include='*.yaml' --include='*.yml' \
-         | grep -v '\.git/')
+  done < <(grep 'mapt/version:' "$filepath" 2>/dev/null || true)
+done < <(git ls-files -- 'stepactions/**/*.yaml' 'stepactions/**/*.yml' \
+                         'tasks/**/*.yaml' 'tasks/**/*.yml')
 
 if [[ "$errors" -gt 0 ]]; then
   echo ""

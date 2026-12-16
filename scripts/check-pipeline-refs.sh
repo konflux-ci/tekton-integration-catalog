@@ -12,12 +12,6 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # Format: one path per line, anchored to the repo root.
 ALLOWLIST=(
   # Intentional pins — add entries here with a comment explaining why.
-  # .tekton test pipelines pin to provision 0.4 / deprovision 0.3 until the
-  # reviewer wires new task versions into CI (KFLUXDP-1501).
-  "tasks/mapt-oci/kind-aws-spot/provision/0.4/kind-aws-provision.yaml"
-  "tasks/mapt-oci/kind-aws-spot/deprovision/0.3/kind-aws-deprovision.yaml"
-  "tasks/mapt-oci/kind-ibm-provision/0.4/kind-ibm-provision.yaml"
-  "tasks/mapt-oci/kind-ibm-deprovision/0.1/kind-ibm-deprovision.yaml"
 )
 
 errors=0
