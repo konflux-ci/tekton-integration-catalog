@@ -39,6 +39,8 @@ Tests are Tekton Pipelines in `tasks/<...>/<version>/tests/test-*.yaml`. Positiv
 | gitleaks | Secret detection (differential, redacted) |
 | validate YAMLs | `kubectl apply --dry-run=server` on tasks/stepactions/pipelines |
 | run-task-tests | Functional tests for changed tasks with `tests/` dir |
+| check-mapt-version | All mapt image refs share one pinned version matching annotations |
+| check-pipeline-refs | `.tekton/` pathInRepo refs resolve and point at newest version |
 | validate-agents-md | Ensures this file stays under 60 lines |
 
 ## Konflux Patterns
@@ -50,10 +52,8 @@ Tests are Tekton Pipelines in `tasks/<...>/<version>/tests/test-*.yaml`. Positiv
 
 ## Testing & Security Expectations
 
-- Every new or modified task **must** include functional tests in `tests/` — add them before making other changes
-- Include both positive (valid input succeeds) and negative (invalid input fails correctly) test cases
+- Every new or modified task **must** include functional tests in `tests/` (positive and negative cases) — add before other changes
 - Tests share a namespace and PVC per task — each test pipeline must use a unique data path (e.g. `test-repo-pass`, `test-repo-fail`)
-- Never embed secrets, tokens, or credentials in task YAML or test fixtures — use Kubernetes Secrets
-- Pin production images by digest (`latest` ok for dev/utils); bash must use `set -o errexit -o nounset -o pipefail`
+- Never embed secrets in YAML (use Secrets); pin production images by digest; bash must use `set -o errexit -o nounset -o pipefail`
 - Tasks producing outputs must declare `results`; tasks using `runAsUser: 0` require PR justification
 - Templated CI files (`<TEMPLATED FILE!>`) come from `konflux-ci/task-repo-shared-ci` — fix upstream

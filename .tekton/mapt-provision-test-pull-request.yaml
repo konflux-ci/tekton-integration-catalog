@@ -58,7 +58,7 @@ spec:
           - name: revision
             value: $(params.revision)
           - name: pathInRepo
-            value: tasks/mapt-oci/kind-aws-spot/provision/0.4/kind-aws-provision.yaml
+            value: tasks/mapt-oci/kind-aws-spot/provision/0.5/kind-aws-provision.yaml
       params:
         - name: secret-aws-credentials
           value: konflux-test-infra
@@ -86,6 +86,8 @@ spec:
           value: 2
         - name: memory
           value: 16
+        - name: version
+          value: v1.37
     finally:
     - name: deprovision-kind-cluster
       taskRef:

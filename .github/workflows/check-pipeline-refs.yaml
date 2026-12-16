@@ -1,0 +1,30 @@
+name: Check Pipeline Refs
+
+"on":
+  pull_request:
+    branches: [main]
+    paths:
+      - ".tekton/**"
+      - "tasks/**"
+      - "stepactions/**"
+      - "pipelines/**"
+      - "scripts/check-pipeline-refs.sh"
+      - ".github/workflows/check-pipeline-refs.yaml"
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  check-pipeline-refs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify .tekton pathInRepo references resolve to the newest version
+        run: |
+          set -o errexit -o nounset -o pipefail
+          bash scripts/check-pipeline-refs.sh

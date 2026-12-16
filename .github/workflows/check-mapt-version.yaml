@@ -1,0 +1,28 @@
+name: Check Mapt Version
+
+"on":
+  pull_request:
+    branches: [main]
+    paths:
+      - "stepactions/**"
+      - "tasks/**"
+      - "scripts/check-mapt-version.sh"
+      - ".github/workflows/check-mapt-version.yaml"
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+jobs:
+  check-mapt-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+
+      - name: Verify all mapt references share one pinned version and match annotations
+        run: |
+          set -o errexit -o nounset -o pipefail
+          bash scripts/check-mapt-version.sh
