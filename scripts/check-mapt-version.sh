@@ -32,9 +32,9 @@ ALLOWED_EXCEPTIONS=(
   tasks/mapt-oci/fedora-virtual-machine/deprovision/0.1/fedora-vm-deprovision.yaml
 )
 
-is_exception() {
+is_allowed() {
   local rel="$1"
-  for exc in "${ALLOWED_EXCEPTIONS[@]}"; do
+  for exc in "${ALLOWED_EXCEPTIONS[@]+"${ALLOWED_EXCEPTIONS[@]}"}"; do
     [[ "$rel" == "$exc" ]] && return 0
   done
   return 1
@@ -67,7 +67,7 @@ while IFS= read -r file; do
   # Exception files (superseded versions, deferred tasks) are excluded from
   # both the single-version check and the annotation consistency check since
   # they may carry pre-existing mismatches that are out of scope.
-  if ! is_exception "$rel"; then
+  if ! is_allowed "$rel"; then
     # Check mapt/version annotation consistency.
     anno_version="$(grep -oP 'mapt/version:\s*"\K[^"]+' "$file" 2>/dev/null || true)"
     if [[ -n "$anno_version" ]]; then
