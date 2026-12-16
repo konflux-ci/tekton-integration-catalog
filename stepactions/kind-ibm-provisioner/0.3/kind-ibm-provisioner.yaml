@@ -147,8 +147,10 @@ spec:
       exit_code="${PIPESTATUS[0]}"
       set -o errexit
     else
+      set +o errexit
       "${cmd[@]}"
       exit_code="$?"
+      set -o errexit
     fi
     echo "[INFO] cluster provisioning finished with exit code $exit_code"
     exit "$exit_code"

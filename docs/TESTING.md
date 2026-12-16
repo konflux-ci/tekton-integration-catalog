@@ -133,6 +133,27 @@ See the yamllint tests for reference:
 - Negative test: `tasks/linters/yamllint/0.1/tests/test-yamllint-fail.yaml`
 - Pre-apply hook: `tasks/linters/yamllint/0.1/tests/pre-apply-task-hook.sh`
 
+## Standalone Bash Tests for Guardrail Scripts
+
+Guardrail scripts in `scripts/` (e.g., `check-mapt-version.sh`, `check-pipeline-refs.sh`) have standalone bash tests in the top-level `tests/` directory, separate from the Tekton Pipeline-based task tests.
+
+### Test Location
+
+```
+tests/
+  test-check-mapt-version.sh
+  test-check-pipeline-refs.sh
+```
+
+### Running Standalone Tests
+
+```bash
+bash tests/test-check-mapt-version.sh
+bash tests/test-check-pipeline-refs.sh
+```
+
+These scripts create temporary directories with mock YAML files, run the guardrail script, and verify it detects version drift or stale references correctly.
+
 ## Troubleshooting
 
 ### Test Pipeline Not Found
