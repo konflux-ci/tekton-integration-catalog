@@ -153,7 +153,17 @@ The test runner creates a namespace `{task-name}-{version-with-hyphens}`, applie
 
 ### Versioning
 
-Versions are **directory-based**: `tasks/<name>/0.1/`, `tasks/<name>/0.2/`, etc. Multiple versions coexist. Create a new version when the interface changes (params, workspaces, results), behavior is not backward-compatible, or a critical fix requires a different implementation. Never modify an existing version's interface.
+The versioning policy applies equally to **Tasks, StepActions, Pipelines, and PipelineRuns**.
+
+Versions are **directory-based**: `tasks/<name>/0.1/`, `stepactions/<name>/0.2/`, etc. Multiple versions coexist. Create a new version directory when:
+
+- The **interface changes** (params, workspaces, results)
+- A **behavior change** is not backward-compatible — this includes image bumps (e.g., new mapt/tool versions), script logic changes, and default value changes
+- A critical fix requires a different implementation
+
+Never modify an existing version in-place for any of the above. The only exception is **destroy/deprovision** resources, which may be bumped in-place when the change is version-agnostic (i.e., no behavioral difference for any consumer).
+
+**Cross-repo consumption model:** Downstream repos (e.g., integration-service, release-service, aap-konflux-pipelines) consume Tasks and StepActions via `pathInRepo` references in their `.tekton/` PipelineRun definitions. In-place changes to a versioned resource propagate silently to all consumers. Always create a new version directory so downstream consumers can adopt the change on their own schedule.
 
 ### Task YAML Conventions
 
@@ -178,7 +188,7 @@ Versions are **directory-based**: `tasks/<name>/0.1/`, `tasks/<name>/0.2/`, etc.
 
 ## Pitfalls
 
-- Modifying an existing version's interface breaks downstream consumers — create a new version instead
+- Modifying an existing version's interface or behavior (image bumps, script changes, default changes) breaks downstream consumers — create a new version directory instead
 - Tests only run in CI if `tests/` directory exists for the task — no directory means no gate
 - `upstream-usable: "false"` tasks are internal; don't reference them from external pipelines
 - YAML files must pass `yamllint` — check locally before pushing
