@@ -29,7 +29,6 @@ ALLOWLIST=(
   "tasks/mapt-oci/kind-aws-spot/provision/0.4/"
   "tasks/mapt-oci/kind-aws-spot/deprovision/0.1/"
   "tasks/mapt-oci/kind-aws-spot/deprovision/0.2/"
-  "tasks/mapt-oci/kind-ibm-deprovision/0.1/"
   "tasks/mapt-oci/kind-ibm-provision/0.1/"
   "tasks/mapt-oci/kind-ibm-provision/0.2/"
   "tasks/mapt-oci/kind-ibm-provision/0.3/"
@@ -99,7 +98,7 @@ echo "Checking mapt/version annotations ..."
 # Extract the bare version from the canonical reference (e.g. 0.14.8 from mapt:v0.14.8@sha256:...)
 canonical_bare=""
 if [[ -n "$canonical_version" ]]; then
-  canonical_bare="$(echo "$canonical_version" | grep -oP 'mapt:v\K[0-9]+\.[0-9]+\.[0-9]+' || true)"
+  canonical_bare="$(echo "$canonical_version" | grep -oP '^v\K[0-9]+\.[0-9]+\.[0-9]+' || true)"
 fi
 
 while IFS= read -r filepath; do

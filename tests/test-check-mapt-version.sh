@@ -208,6 +208,32 @@ spec:
   image: quay.io/redhat-developer/mapt:v0.14.8@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 run_test "same tag wrong digest fails" 1 "${FIXTURE}"
 
+# 9. Annotation-only file with stale version — should fail
+#    A file has mapt/version 0.14.6 but no image line; canonical is v0.14.8.
+FIXTURE="${WORK_DIR}/ann-only-stale"
+init_fixture "${FIXTURE}"
+add_yaml "${FIXTURE}" "stepactions/kind-aws-provisioner/0.2/kind-aws-provisioner.yaml" \
+"apiVersion: tekton.dev/v1alpha1
+kind: StepAction
+metadata:
+  name: kind-aws-provisioner
+  annotations:
+    mapt/version: \"0.14.8\"
+spec:
+  image: quay.io/redhat-developer/mapt:v0.14.8@sha256:abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234abcd1234"
+add_yaml "${FIXTURE}" "tasks/mapt-oci/kind-ibm-deprovision/0.1/kind-ibm-deprovision.yaml" \
+"apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: kind-ibm-deprovision
+  annotations:
+    mapt/version: \"0.14.6\"
+spec:
+  steps:
+    - name: deprovision
+      image: registry.redhat.io/openshift4/ose-cli:4.13"
+run_test "annotation-only stale version fails" 1 "${FIXTURE}"
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
