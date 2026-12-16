@@ -12,7 +12,7 @@ metadata:
     tekton.dev/tags: infrastructure, ibm, kind
     tekton.dev/displayName: Kind Cloud Single Node - Destroy
     tekton.dev/platforms: "linux/amd64, linux/arm64"
-    mapt/version: "0.14.6"
+    mapt/version: "0.14.8"
 spec:
   description: Destroys a Kind cluster on IBM Cloud using its shared mapt state backend.
   volumes:
@@ -100,7 +100,7 @@ spec:
     - name: destroy
       ref:
         resolver: git
-        params: [{name: url, value: $(params.catalog-url)}, {name: revision, value: $(params.catalog-revision)}, {name: pathInRepo, value: stepactions/kind-ibm-destroy/0.1/kind-ibm-destroy.yaml}]
+        params: [{name: url, value: $(params.catalog-url)}, {name: revision, value: $(params.catalog-revision)}, {name: pathInRepo, value: stepactions/kind-ibm-destroy/0.2/kind-ibm-destroy.yaml}]
       params:
         - {name: ibm-credentials-volume, value: ibm-credentials}
         - {name: id, value: $(params.id)}
