@@ -22,7 +22,7 @@ Konflux PipelineRun (PAC trigger) -> `test-metadata` (extracts SNAPSHOT, git inf
 
 ## Versioning
 
-Directory-based: `0.1/`, `0.2/`, etc. New version when interface changes (params, workspaces, results) or behavior is not backward-compatible. Never modify an existing version's interface.
+Applies to Tasks, StepActions, Pipelines, and PipelineRuns equally. Directory-based: `0.1/`, `0.2/`, etc. New version when interface changes (params, workspaces, results) or behavior changes (image bumps, script logic, defaults). Downstream repos consume via `pathInRepo` in `.tekton/` PipelineRuns — in-place changes propagate silently. Exception: destroy/deprovision may be bumped in-place if version-agnostic. Never modify an existing version in-place.
 
 ## Test Framework
 
