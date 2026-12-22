@@ -187,3 +187,4 @@ Versions are **directory-based**: `tasks/<name>/0.1/`, `tasks/<name>/0.2/`, etc.
 - The test runner needs the `appstudio-pipeline` ServiceAccount — it creates it automatically, but pre-apply hooks may need to add RoleBindings
 - Templated CI files (marked `<TEMPLATED FILE!>`) come from [konflux-ci/task-repo-shared-ci](https://github.com/konflux-ci/task-repo-shared-ci) — send fixes upstream, not here
 - `AGENTS.md` must stay under 60 lines — CI enforces this; see `validate-agents-md.yaml`
+- Tekton's git resolver evaluates `pathInRepo` at **pipeline compilation time**, before any tasks run. Task result references like `$(tasks.X.results.Y)` in resolver params are treated as literal strings, not runtime values. Version paths in `.tekton/` PipelineRun files must be hardcoded — dynamic resolution via inline tasks is not possible.
